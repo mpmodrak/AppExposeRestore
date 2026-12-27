@@ -14,6 +14,12 @@ enum StripPlacement {
         fallbackIndex: Int?
     ) -> Int? {
         guard !screens.isEmpty else { return nil }
+        guard mouse.x.isFinite, mouse.y.isFinite else {
+            if let fallbackIndex, screens.indices.contains(fallbackIndex) {
+                return fallbackIndex
+            }
+            return 0
+        }
         if let exact = screens.firstIndex(where: { $0.frame.contains(mouse) }) {
             return exact
         }
@@ -32,6 +38,7 @@ enum StripPlacement {
     static func screenIndex(for windowFrame: CGRect, in screens: [ScreenDescriptor]) -> Int? {
         guard !screens.isEmpty else { return nil }
         let center = CGPoint(x: windowFrame.midX, y: windowFrame.midY)
+        guard center.x.isFinite, center.y.isFinite else { return 0 }
         if let exact = screens.firstIndex(where: { containsInclusive($0.frame, point: center) }) {
             return exact
         }
@@ -58,8 +65,9 @@ enum StripPlacement {
         cardPitch: CGFloat = 216,
         height: CGFloat = 212
     ) -> CGRect {
+        let safeCount = max(0, windowCount)
         let maxAllowedWidth = max(1, visibleFrame.width - 64)
-        let desiredWidth = max(330, CGFloat(windowCount) * cardPitch + 32)
+        let desiredWidth = max(330, CGFloat(safeCount) * cardPitch + 32)
         let width = min(maxAllowedWidth, desiredWidth)
         let clampedHeight = min(height, max(1, visibleFrame.height))
 
@@ -67,7 +75,7 @@ enum StripPlacement {
         let defaultY = visibleFrame.minY + 20
         var origin = CGPoint(x: defaultX, y: defaultY)
 
-        if let savedOffset {
+        if let savedOffset, savedOffset.x.isFinite, savedOffset.y.isFinite {
             origin = CGPoint(
                 x: visibleFrame.minX + savedOffset.x,
                 y: visibleFrame.minY + savedOffset.y
