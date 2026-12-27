@@ -63,3 +63,10 @@ xcrun swiftc -module-cache-path "$test_dir/modulecache" \
   "$root_dir/Tests/LocalizationTests.swift" \
   -o "$test_dir/localization-tests"
 "$test_dir/localization-tests" "$root_dir/Resources"
+DEVELOPER_DIR="$developer_dir" \
+CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
+SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \
+xcrun swiftc -parse-as-library -module-cache-path "$test_dir/modulecache" \
+  "$root_dir/Sources/StripPlacement.swift" "$root_dir/Tests/StripPlacementTests.swift" \
+  -o "$test_dir/strip-placement-tests"
+"$test_dir/strip-placement-tests"
