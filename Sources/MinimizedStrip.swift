@@ -1,7 +1,48 @@
 import AppKit
 
 private final class StripDragHandle: NSView {
-    static let positionKey = "minimizedStripOrigin"
+    static let legacyPositionKey = "minimizedStripOrigin"
+    static let perDisplayOffsetsKey = "minimizedStripOffsetsByDisplay"
+
+    static func displayID(for screen: NSScreen) -> String {
+        if let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
+            return number.stringValue
+        }
+        return "\(Int(screen.frame.origin.x))_\(Int(screen.frame.origin.y))_\(Int(screen.frame.size.width))x\(Int(screen.frame.size.height))"
+    }
+
+    static func descriptors(for screens: [NSScreen]) -> [ScreenDescriptor] {
+        screens.map { screen in
+            ScreenDescriptor(id: displayID(for: screen), frame: screen.frame, visibleFrame: screen.visibleFrame)
+        }
+    }
+
+    static func savedOffset(for screen: NSScreen) -> CGPoint? {
+        let id = displayID(for: screen)
+        if let map = UserDefaults.standard.dictionary(forKey: perDisplayOffsetsKey) as? [String: String],
+           let raw = map[id] {
+            return NSPointFromString(raw)
+        }
+        // Preserve legacy single-monitor saved origin only if it belongs to this screen.
+        if let legacy = UserDefaults.standard.string(forKey: legacyPositionKey) {
+            let origin = NSPointFromString(legacy)
+            if screen.frame.contains(origin) {
+                return StripPlacement.relativeOffset(for: origin, in: screen.visibleFrame)
+            }
+        }
+        return nil
+    }
+
+    static func saveOrigin(_ origin: CGPoint, windowFrame: CGRect) {
+        let screens = NSScreen.screens
+        let descriptors = descriptors(for: screens)
+        guard let index = StripPlacement.screenIndex(for: windowFrame, in: descriptors) else { return }
+        let target = descriptors[index]
+        let offset = StripPlacement.relativeOffset(for: origin, in: target.visibleFrame)
+        var map = (UserDefaults.standard.dictionary(forKey: perDisplayOffsetsKey) as? [String: String]) ?? [:]
+        map[target.id] = NSStringFromPoint(offset)
+        UserDefaults.standard.set(map, forKey: perDisplayOffsetsKey)
+    }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         super.hitTest(point) == nil ? nil : self
@@ -16,7 +57,7 @@ private final class StripDragHandle: NSView {
     override func mouseDown(with event: NSEvent) {
         guard let window else { return }
         window.performDrag(with: event)
-        UserDefaults.standard.set(NSStringFromPoint(window.frame.origin), forKey: Self.positionKey)
+        Self.saveOrigin(window.frame.origin, windowFrame: window.frame)
     }
 }
 
@@ -47,24 +88,32 @@ final class MinimizedStrip: NSObject {
         self.windows = windows
         self.raiseOnRestore = raiseOnRestore
         let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
-        guard let screen else { return }
+        let screens = NSScreen.screens
+        let descriptors = StripDragHandle.descriptors(for: screens)
+        let fallbackIndex = NSScreen.main.flatMap { main in screens.firstIndex(of: main) }
+        guard let screenIndex = StripPlacement.targetScreenIndex(
+            screens: descriptors,
+            mouse: mouse,
+            fallbackIndex: fallbackIndex
+        ) else { return }
+        let screen = screens[screenIndex]
 
         let cardPitch: CGFloat = 216
-        let width = min(screen.visibleFrame.width - 64, max(330, CGFloat(windows.count) * cardPitch + 32))
-        var frame = NSRect(x: screen.visibleFrame.midX - width / 2,
-                           y: screen.visibleFrame.minY + 20,
-                           width: width,
-                           height: 212)
-        if let saved = UserDefaults.standard.string(forKey: StripDragHandle.positionKey) {
-            let origin = NSPointFromString(saved)
-            frame.origin.x = min(max(origin.x, screen.visibleFrame.minX), screen.visibleFrame.maxX - width)
-            frame.origin.y = min(max(origin.y, screen.visibleFrame.minY), screen.visibleFrame.maxY - frame.height)
-        }
+        let frame = StripPlacement.frameForStrip(
+            windowCount: windows.count,
+            visibleFrame: screen.visibleFrame,
+            savedOffset: StripDragHandle.savedOffset(for: screen),
+            cardPitch: cardPitch,
+            height: 212
+        )
+        let width = frame.width
         let newPanel = NSPanel(contentRect: frame,
                                styleMask: [.borderless, .nonactivatingPanel],
                                backing: .buffered,
                                defer: false)
+        // Explicitly set frame after init so AppKit does not constrain the panel onto NSScreen.main
+        // when targeting a secondary or negative-coordinate display.
+        newPanel.setFrame(frame, display: false)
         newPanel.level = .screenSaver
         newPanel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         newPanel.isOpaque = false
