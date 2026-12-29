@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App Exposé Restore Privacy Policy</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 46rem; margin: 2.5rem auto; padding: 0 1.25rem; }
+    h1, h2 { line-height: 1.2; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+  </style>
+</head>
+<body>
+  <h1>App Exposé Restore Privacy Policy</h1>
+  <p><strong>Bundle identifier:</strong> <code>io.builtanyway.AppExposeRestore</code><br>
+  <strong>Effective date:</strong> 29 December 2026</p>
+  <p>This policy describes App Exposé Restore 0.6.5 as built from the public source repository. It covers the Mac app itself. It does not cover GitHub, Apple, or any website you use to download the app.</p>
+
+  <h2>Who is responsible</h2>
+  <p>App Exposé Restore is distributed by Michael MoDrak. Contact: <a href="mailto:mo@builtanyway.io">mo@builtanyway.io</a>, or open an issue at <a href="https://github.com/mpmodrak/AppExposeRestore">github.com/mpmodrak/AppExposeRestore</a>.</p>
+
+  <h2>What the app does</h2>
+  <p>The app watches for macOS App Exposé, lists minimized windows of the relevant app, and restores the window you choose. Optional still previews of those windows can appear on the restore cards.</p>
+
+  <h2>Permissions</h2>
+  <table>
+    <thead>
+      <tr><th>Permission</th><th>Required?</th><th>Why the app asks</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Accessibility</td>
+        <td>Yes</td>
+        <td>Find minimized windows, restore and raise the window you choose, read Dock’s App Exposé layout on macOS 26, receive mouse and keyboard input while the restore strip is visible, and send Escape so App Exposé can close.</td>
+      </tr>
+      <tr>
+        <td>Screen Recording</td>
+        <td>No</td>
+        <td>Capture a still image of a minimized window for its card. If you decline, cards show the app icon.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>macOS stores these grants in System Settings → Privacy &amp; Security. The current source asks for Accessibility and Screen Recording. It does not call Input Monitoring APIs. If a future macOS version also lists Input Monitoring for this app, that prompt would come from the system because the restore strip uses a session event tap.</p>
+
+  <h2>Data the app uses in memory</h2>
+  <p>While it runs, the app may read app names, process identifiers, bundle identifiers, window titles, sizes, positions, minimized state, window identifiers, optional still preview images, mouse and keyboard events while the restore strip is visible, and display identifiers and frames. Window titles and preview images stay in memory. The app does not write them to disk and does not send them anywhere.</p>
+
+  <h2>Data stored on this Mac</h2>
+  <p>The app stores only preferences in macOS <code>UserDefaults</code> for <code>io.builtanyway.AppExposeRestore</code>:</p>
+  <table>
+    <thead>
+      <tr><th>Key</th><th>What it stores</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>automaticDisplay</code></td><td>Whether the strip appears automatically in App Exposé</td></tr>
+      <tr><td><code>showMenuBarIcon</code></td><td>Whether the menu bar icon is shown</td></tr>
+      <tr><td><code>showWindowPreviews</code></td><td>Whether content previews are enabled</td></tr>
+      <tr><td><code>didCompleteSetup</code></td><td>Whether first-run setup was finished</td></tr>
+      <tr><td><code>minimizedStripOffsetsByDisplay</code></td><td>Strip position on each display</td></tr>
+      <tr><td><code>minimizedStripOrigin</code></td><td>Older single-position value, still read if present</td></tr>
+    </tbody>
+  </table>
+  <p>macOS may also remember the menu bar item under the autosave name <code>AppExposeRestore.MainMenu</code>. If you turn on Open at Login, macOS records that login item through <code>SMAppService</code>.</p>
+
+  <h2>Diagnostics</h2>
+  <p>The app writes timing markers to the macOS unified log under subsystem <code>io.builtanyway.AppExposeRestore</code>. Those messages contain phase names, counts, image dimensions, and Accessibility error codes. They do not contain window titles or preview images.</p>
+
+  <h2>Network, analytics, and crash reporting</h2>
+  <p>The app source contains no network requests, analytics, advertising, tracking, or crash-reporting SDK. It has no third-party libraries. It does not create an account and does not contact a server operated by the developer. This is a statement about the current source. macOS itself may still use the network for unrelated system services.</p>
+
+  <h2>Children</h2>
+  <p>The app is a local Mac utility. It does not collect personal information from anyone, including children.</p>
+
+  <h2>Changes</h2>
+  <p>If a later version changes what the app stores or transmits, this policy will be updated with that version.</p>
+
+  <h2>Mac App Store</h2>
+  <p>This app is not offered through the Mac App Store. Restore needs Accessibility control of other apps, which the Mac App Store sandbox does not allow, and App Exposé detection uses undocumented Dock and WindowManager window layers.</p>
+</body>
+</html>

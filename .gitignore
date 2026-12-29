@@ -1,6 +1,8 @@
 .DS_Store
 *.app/
 *.zip
+*.dmg
+dist/
 .build/
 .swiftpm/
 .env*
@@ -12,4 +14,5 @@
 *.mobileprovision
 *.xcarchive/
 *.dSYM/
+dist/AppExposeRestore.app/
 DerivedData/

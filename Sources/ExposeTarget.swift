@@ -9,7 +9,7 @@ enum ExposeTarget {
         "com.apple.notificationcenterui",
         "com.apple.UserNotificationCenter",
         "com.apple.loginwindow",
-        "local.moritz.AppExposeRestore"
+        "io.builtanyway.AppExposeRestore"
     ]
 
     /// App Exposé belongs to the app that was frontmost when it opened.

@@ -35,7 +35,9 @@ The build script signs the app ad hoc by default, so building it on your own Mac
 APP_EXPOSE_SIGNING_IDENTITY="Your local code-signing identity" ./build.sh
 ```
 
-This repository distributes **source code only**. A downloadable app would need [Developer ID signing and notarization](https://developer.apple.com/developer-id/) for normal Gatekeeper handling. The Git history starts with the 0.4.0 source release after private development; it does not claim to include every earlier development step.
+A public download is a Developer ID signed, hardened-runtime, notarized DMG. It is not distributed through the Mac App Store: restore needs Accessibility control of other apps, which the store sandbox does not allow, and App Exposé detection uses undocumented Dock and WindowManager window layers. Install steps for that download are in [INSTALL.md](INSTALL.md). Maintainer signing and notarization steps are in [RELEASING.md](RELEASING.md). The privacy policy is in [PRIVACY.md](PRIVACY.md) and [docs/privacy.html](docs/privacy.html).
+
+The Git history starts with the 0.4.0 source release after private development; it does not claim to include every earlier development step. The shipping bundle identifier is `io.builtanyway.AppExposeRestore`. Version 0.6.5 is `CFBundleShortVersionString` 0.6.5 and `CFBundleVersion` 16.
 
 ## Permissions
 
@@ -44,7 +46,7 @@ This repository distributes **source code only**. A downloadable app would need 
 | Accessibility | Find minimized windows and restore the selected window. |
 | Screen Recording | Show a still image of a minimized window in its card. This is optional; cards show the app icon when permission or an unambiguous image is unavailable. |
 
-The app links to the relevant macOS settings. Its source contains no network requests, analytics, or external dependencies. Window titles and preview images are used in memory and are not saved or transmitted by the app. Only preferences are persisted through macOS `UserDefaults`; diagnostic logs contain timing phases, counts, dimensions, and error codes, without titles or images. This is a description of the current source, not a network restriction enforced by macOS. Review the source before granting Accessibility and Screen Recording access.
+The app links to the relevant macOS settings. Its source contains no network requests, analytics, or external dependencies. Window titles and preview images are used in memory and are not saved or transmitted by the app. Only preferences are persisted through macOS `UserDefaults`; diagnostic logs contain timing phases, counts, dimensions, and error codes, without titles or images. This is a description of the current source, not a network restriction enforced by macOS. Review the source before granting Accessibility and Screen Recording access. The full policy is in [PRIVACY.md](PRIVACY.md).
 
 ## Controls and languages
 
