@@ -45,6 +45,7 @@
 
 "setup.windowTitle" = "Set Up App Exposé Restore";
 "setup.heading" = "Allow access to continue";
+"setup.headingReady" = "You're ready";
 "setup.body" = "App Exposé Restore needs Accessibility to find minimized windows and restore the one you click. Screen Recording is optional and only used for still previews. Nothing is saved or sent anywhere.";
 "setup.allowAccessibility" = "Allow Accessibility…";
 "setup.allowPreviews" = "Allow Window Previews…";

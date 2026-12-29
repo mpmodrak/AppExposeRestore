@@ -63,16 +63,18 @@ enum StripPlacement {
         visibleFrame: CGRect,
         savedOffset: CGPoint?,
         cardPitch: CGFloat = 216,
-        height: CGFloat = 212
+        height: CGFloat = 212,
+        bottomInset: CGFloat = 28,
+        chromeWidth: CGFloat = 32
     ) -> CGRect {
         let safeCount = max(0, windowCount)
         let maxAllowedWidth = max(1, visibleFrame.width - 64)
-        let desiredWidth = max(330, CGFloat(safeCount) * cardPitch + 32)
+        let desiredWidth = max(330, CGFloat(safeCount) * cardPitch + chromeWidth)
         let width = min(maxAllowedWidth, desiredWidth)
         let clampedHeight = min(height, max(1, visibleFrame.height))
 
         let defaultX = visibleFrame.midX - width / 2
-        let defaultY = visibleFrame.minY + 28
+        let defaultY = visibleFrame.minY + max(0, bottomInset)
         var origin = CGPoint(x: defaultX, y: defaultY)
 
         if let savedOffset, savedOffset.x.isFinite, savedOffset.y.isFinite {
@@ -91,6 +93,69 @@ enum StripPlacement {
 
     static func relativeOffset(for origin: CGPoint, in visibleFrame: CGRect) -> CGPoint {
         CGPoint(x: origin.x - visibleFrame.minX, y: origin.y - visibleFrame.minY)
+    }
+
+    /// Keep the strip above a native minimized-window row when that row is present.
+    static func bottomInset(
+        clearing nativeRow: CGRect?,
+        visibleFrame: CGRect,
+        fallback: CGFloat,
+        gap: CGFloat = 14
+    ) -> CGFloat {
+        guard let nativeRow, nativeRow.maxY.isFinite, visibleFrame.minY.isFinite else { return fallback }
+        return max(fallback, nativeRow.maxY - visibleFrame.minY + gap)
+    }
+
+    struct ExposeStripMetrics: Equatable {
+        var height: CGFloat
+        var bottomInset: CGFloat
+        var compact: Bool
+        var cardPitch: CGFloat
+    }
+
+    /// Place the Exposé strip in the gap between visible window thumbnails and
+    /// the native minimized-window row. Use a compact bar when that gap cannot
+    /// hold the full preview strip.
+    static func exposeStripMetrics(
+        visibleFrame: CGRect,
+        visibleWindows: [CGRect],
+        nativeContentTop: CGFloat?,
+        preferredHeight: CGFloat = 212,
+        compactHeight: CGFloat = 48,
+        preferredPitch: CGFloat = 216,
+        compactPitch: CGFloat = 176,
+        gap: CGFloat = 8
+    ) -> ExposeStripMetrics {
+        let floor: CGFloat
+        if let nativeContentTop, nativeContentTop.isFinite {
+            floor = max(visibleFrame.minY, nativeContentTop + gap)
+        } else {
+            floor = visibleFrame.minY + 28
+        }
+        var ceiling = visibleFrame.maxY - gap
+        let windowBottoms = visibleWindows.compactMap { window -> CGFloat? in
+            guard window.minY.isFinite, window.height > 0 else { return nil }
+            return window.minY
+        }
+        if let lowestWindow = windowBottoms.min() {
+            ceiling = min(ceiling, lowestWindow - gap)
+        }
+        let available = max(0, ceiling - floor)
+        if available >= preferredHeight {
+            return ExposeStripMetrics(
+                height: preferredHeight,
+                bottomInset: max(0, floor - visibleFrame.minY),
+                compact: false,
+                cardPitch: preferredPitch
+            )
+        }
+        let height = min(compactHeight, max(36, available > 0 ? available : compactHeight))
+        return ExposeStripMetrics(
+            height: height,
+            bottomInset: max(0, floor - visibleFrame.minY),
+            compact: true,
+            cardPitch: compactPitch
+        )
     }
 
     private static func containsInclusive(_ rect: CGRect, point: CGPoint) -> Bool {

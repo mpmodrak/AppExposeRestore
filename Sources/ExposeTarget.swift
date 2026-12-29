@@ -12,17 +12,25 @@ enum ExposeTarget {
         "local.moritz.AppExposeRestore"
     ]
 
-    /// App Exposé keeps the target app's visible windows on screen. Prefer that
-    /// app when the window list is unambiguous, then fall back to the last
-    /// eligible frontmost app so a fully minimized app can still be restored.
+    /// App Exposé belongs to the app that was frontmost when it opened.
+    /// Another app can still have a window on screen when that front app has
+    /// none, so visible windows are only a fallback.
     static func application(fallback: NSRunningApplication?) -> NSRunningApplication? {
         let visible = visibleApplications()
-        if visible.count == 1 { return visible[0] }
-        if let fallback, visible.contains(where: { $0.processIdentifier == fallback.processIdentifier }) {
-            return fallback
-        }
-        if let fallback, !fallback.isTerminated { return fallback }
-        return visible.first
+        let liveFallback = (fallback?.isTerminated == false) ? fallback : nil
+        guard let pid = selectedPID(
+            visiblePIDs: visible.map(\.processIdentifier),
+            fallbackPID: liveFallback?.processIdentifier
+        ) else { return nil }
+        if let liveFallback, liveFallback.processIdentifier == pid { return liveFallback }
+        return visible.first(where: { $0.processIdentifier == pid })
+            ?? NSRunningApplication(processIdentifier: pid)
+    }
+
+    static func selectedPID(visiblePIDs: [pid_t], fallbackPID: pid_t?) -> pid_t? {
+        if let fallbackPID { return fallbackPID }
+        if visiblePIDs.count == 1 { return visiblePIDs[0] }
+        return visiblePIDs.first
     }
 
     static func visibleApplications() -> [NSRunningApplication] {

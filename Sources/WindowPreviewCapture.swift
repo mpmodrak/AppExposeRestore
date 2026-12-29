@@ -13,41 +13,66 @@ enum WindowPreviewCapture {
         return Task {
             defer { DispatchQueue.main.async(execute: onFinished) }
             do {
-                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-                guard !Task.isCancelled else { return }
-                let candidates = content.windows.map {
-                    WindowPreviewCandidate(windowID: $0.windowID,
-                                           processID: $0.owningApplication?.processID ?? -1,
-                                           frame: $0.frame,
-                                           title: $0.title,
-                                           isOnScreen: $0.isOnScreen)
-                }
-                let matches = WindowPreviewMatcher.match(requests, to: candidates)
-                RestoreTrace.mark("preview matches \(matches.count)/\(requests.count)")
-                for request in requests {
+                var pending = requests
+                for attempt in 0..<2 {
                     guard !Task.isCancelled else { return }
-                    guard let id = matches[request.index],
-                          let window = content.windows.first(where: { $0.windowID == id }) else { continue }
-                    let filter = SCContentFilter(desktopIndependentWindow: window)
-                    let configuration = SCStreamConfiguration()
-                    let scale = min(480 / max(window.frame.width, 1),
-                                    300 / max(window.frame.height, 1))
-                    configuration.width = max(1, Int((window.frame.width * scale).rounded()))
-                    configuration.height = max(1, Int((window.frame.height * scale).rounded()))
-                    configuration.showsCursor = false
-                    do {
-                        let image = try await SCScreenshotManager.captureImage(
-                            contentFilter: filter, configuration: configuration)
+                    if attempt == 1 {
+                        try await Task.sleep(nanoseconds: 450_000_000)
                         guard !Task.isCancelled else { return }
-                        RestoreTrace.mark("preview captured \(image.width)x\(image.height)")
-                        DispatchQueue.main.async { onImage(request.index, image) }
-                    } catch {
-                        RestoreTrace.mark("preview image unavailable")
                     }
+                    pending = try await capture(pending, onImage: onImage)
+                    if pending.isEmpty { break }
+                    RestoreTrace.mark("preview retry \(pending.count)")
                 }
             } catch {
                 RestoreTrace.mark("preview window list unavailable")
             }
         }
+    }
+
+    private static func capture(_ requests: [WindowPreviewRequest],
+                                onImage: @escaping (Int, CGImage) -> Void) async throws -> [WindowPreviewRequest] {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+        let candidates = content.windows.map {
+            WindowPreviewCandidate(windowID: $0.windowID,
+                                   processID: $0.owningApplication?.processID ?? -1,
+                                   frame: $0.frame,
+                                   title: $0.title,
+                                   isOnScreen: $0.isOnScreen)
+        }
+        let matches = WindowPreviewMatcher.match(requests, to: candidates)
+        RestoreTrace.mark("preview matches \(matches.count)/\(requests.count)")
+        var retry: [WindowPreviewRequest] = []
+        for request in requests {
+            guard !Task.isCancelled else { return [] }
+            guard let id = matches[request.index],
+                  let window = content.windows.first(where: { $0.windowID == id }) else {
+                retry.append(request)
+                continue
+            }
+            let filter = SCContentFilter(desktopIndependentWindow: window)
+            let configuration = SCStreamConfiguration()
+            let scale = min(480 / max(window.frame.width, 1),
+                            300 / max(window.frame.height, 1))
+            configuration.width = max(1, Int((window.frame.width * scale).rounded()))
+            configuration.height = max(1, Int((window.frame.height * scale).rounded()))
+            configuration.showsCursor = false
+            do {
+                let image = try await SCScreenshotManager.captureImage(
+                    contentFilter: filter, configuration: configuration)
+                guard !Task.isCancelled else { return [] }
+                if WindowPreviewImage.isUsable(image) {
+                    RestoreTrace.mark("preview captured \(image.width)x\(image.height)")
+                    DispatchQueue.main.async { onImage(request.index, image) }
+                } else {
+                    RestoreTrace.mark("preview image blank")
+                    retry.append(request)
+                }
+            } catch {
+                RestoreTrace.mark("preview image unavailable")
+                retry.append(request)
+            }
+        }
+        return retry
     }
 }

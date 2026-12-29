@@ -1,5 +1,11 @@
 import AppKit
 
+final class EscapeCloseWindow: NSWindow {
+    override func cancelOperation(_ sender: Any?) {
+        performClose(sender)
+    }
+}
+
 final class SetupWindowController: NSWindowController {
     private let heading = NSTextField(labelWithString: L10n.text("setup.heading"))
     private let body = NSTextField(wrappingLabelWithString: L10n.text("setup.body"))
@@ -14,14 +20,15 @@ final class SetupWindowController: NSWindowController {
     var onFinished: (() -> Void)?
 
     init() {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 340),
-                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        let window = EscapeCloseWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 340),
+                                       styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = L10n.text("setup.windowTitle")
-        window.center()
         window.isReleasedWhenClosed = false
         super.init(window: window)
         configure(window)
         refresh()
+        fitToContent(window)
+        window.center()
     }
 
     required init?(coder: NSCoder) { nil }
@@ -39,18 +46,27 @@ final class SetupWindowController: NSWindowController {
             ? L10n.text("setup.accessibilityReady")
             : L10n.text("setup.accessibilityNeeded")
         accessibilityButton.isEnabled = !accessibilityReady
+        accessibilityButton.isHidden = accessibilityReady
 
         if !AppPreferences().showPreviews {
             previewStatus.stringValue = L10n.text("setup.previewsOff")
             previewButton.isEnabled = false
+            previewButton.isHidden = true
         } else if Permissions.screenRecordingTrusted {
             previewStatus.stringValue = L10n.text("setup.previewsReady")
             previewButton.isEnabled = false
+            previewButton.isHidden = true
         } else {
             previewStatus.stringValue = L10n.text("setup.previewsNeeded")
             previewButton.isEnabled = true
+            previewButton.isHidden = false
         }
         continueButton.isEnabled = accessibilityReady
+        let previewsSettled = !AppPreferences().showPreviews || Permissions.screenRecordingTrusted
+        heading.stringValue = (accessibilityReady && previewsSettled)
+            ? L10n.text("setup.headingReady")
+            : L10n.text("setup.heading")
+        if let window { fitToContent(window) }
     }
 
     private func configure(_ window: NSWindow) {
@@ -65,7 +81,7 @@ final class SetupWindowController: NSWindowController {
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 28),
             stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -28),
             stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -24)
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24)
         ])
 
         heading.font = .systemFont(ofSize: 20, weight: .semibold)
@@ -95,6 +111,13 @@ final class SetupWindowController: NSWindowController {
         stack.addArrangedSubview(previewStatus)
         stack.addArrangedSubview(previewButton)
         stack.addArrangedSubview(continueButton)
+    }
+
+    private func fitToContent(_ window: NSWindow) {
+        guard let content = window.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        let fitting = content.fittingSize
+        window.setContentSize(NSSize(width: max(520, fitting.width), height: max(fitting.height, 240)))
     }
 
     @objc private func allowAccessibility() {

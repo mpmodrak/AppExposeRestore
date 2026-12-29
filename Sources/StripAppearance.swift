@@ -16,6 +16,13 @@ enum StripAppearance {
             NSBezierPath(roundedRect: bounds, xRadius: 17, yRadius: 17).fill()
             return true
         }
+        // App Exposé wallpapers and windows show through a bare HUD material.
+        // A light fill keeps titles and cards readable without hiding the glass.
+        let fill = NSView(frame: frame)
+        fill.wantsLayer = true
+        fill.layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.42).cgColor
+        fill.autoresizingMask = [.width, .height]
+        background.addSubview(fill)
         background.addSubview(content)
         return (background, content)
     }

@@ -20,9 +20,23 @@ DEVELOPER_DIR="$developer_dir" \
 CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
 SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \
 xcrun swiftc -parse-as-library -module-cache-path "$test_dir/modulecache" \
+  "$root_dir/Sources/ExposeTarget.swift" "$root_dir/Tests/ExposeTargetTests.swift" \
+  -o "$test_dir/expose-target-tests"
+"$test_dir/expose-target-tests"
+DEVELOPER_DIR="$developer_dir" \
+CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
+SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \
+xcrun swiftc -parse-as-library -module-cache-path "$test_dir/modulecache" \
   "$root_dir/Sources/WindowPreviewMatcher.swift" "$root_dir/Tests/WindowPreviewMatcherTests.swift" \
   -o "$test_dir/window-preview-matcher-tests"
 "$test_dir/window-preview-matcher-tests"
+DEVELOPER_DIR="$developer_dir" \
+CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
+SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \
+xcrun swiftc -parse-as-library -module-cache-path "$test_dir/modulecache" \
+  "$root_dir/Sources/WindowPreviewImage.swift" "$root_dir/Tests/WindowPreviewImageTests.swift" \
+  -o "$test_dir/window-preview-image-tests"
+"$test_dir/window-preview-image-tests"
 DEVELOPER_DIR="$developer_dir" \
 CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
 SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \
@@ -54,6 +68,7 @@ xcrun swiftc -module-cache-path "$test_dir/modulecache" \
   "$root_dir/Sources/StripAppearance.swift" "$root_dir/Sources/Permissions.swift" \
   "$root_dir/Sources/LaunchAtLogin.swift" "$root_dir/Sources/RestoreTrace.swift" \
   "$root_dir/Sources/SettingsWindowController.swift" \
+  "$root_dir/Sources/SetupWindowController.swift" \
   "$root_dir/Tests/StripAppearanceTests.swift" \
   -o "$test_dir/strip-appearance-tests"
 "$test_dir/strip-appearance-tests"
@@ -64,6 +79,13 @@ xcrun swiftc -parse-as-library -module-cache-path "$test_dir/modulecache" \
   "$root_dir/Sources/StripPlacement.swift" "$root_dir/Tests/StripPlacementTests.swift" \
   -o "$test_dir/strip-placement-tests"
 "$test_dir/strip-placement-tests"
+DEVELOPER_DIR="$developer_dir" \
+CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
+SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \
+xcrun swiftc -parse-as-library -module-cache-path "$test_dir/modulecache" \
+  "$root_dir/Sources/NativeExposeRow.swift" "$root_dir/Tests/NativeExposeRowTests.swift" \
+  -o "$test_dir/native-expose-row-tests"
+"$test_dir/native-expose-row-tests"
 DEVELOPER_DIR="$developer_dir" \
 CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
 SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \

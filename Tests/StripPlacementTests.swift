@@ -64,6 +64,50 @@ struct StripPlacementTests {
         let fullScreen = CGRect(x: 0, y: 0, width: 1728, height: 1117)
         let fsFrame = StripPlacement.frameForStrip(windowCount: 2, visibleFrame: fullScreen, savedOffset: nil)
         precondition(fsFrame.minY == 28 && fsFrame.minX > 0 && fsFrame.maxX < fullScreen.maxX)
+        let raised = StripPlacement.frameForStrip(windowCount: 2, visibleFrame: fullScreen, savedOffset: nil, bottomInset: 176)
+        precondition(raised.minY == 176)
+        let nativeRow = CGRect(x: 0, y: 60, width: 1280, height: 190)
+        let cleared = StripPlacement.bottomInset(clearing: nativeRow, visibleFrame: CGRect(x: 0, y: 67, width: 1280, height: 703), fallback: 176)
+        precondition(cleared == 197)
+        let fallbackOnly = StripPlacement.bottomInset(clearing: nil, visibleFrame: fullScreen, fallback: 28)
+        precondition(fallbackOnly == 28)
+
+        let exposeVisible = CGRect(x: 0, y: 67, width: 1280, height: 703)
+        let safariWindow = CGRect(x: 210, y: 291, width: 860, height: 489)
+        let compact = StripPlacement.exposeStripMetrics(
+            visibleFrame: exposeVisible,
+            visibleWindows: [safariWindow],
+            nativeContentTop: 228
+        )
+        precondition(compact.compact)
+        precondition(compact.height <= 48)
+        precondition(compact.bottomInset >= 228 - exposeVisible.minY)
+        let compactFrame = StripPlacement.frameForStrip(
+            windowCount: 2,
+            visibleFrame: exposeVisible,
+            savedOffset: nil,
+            cardPitch: compact.cardPitch,
+            height: compact.height,
+            bottomInset: compact.bottomInset
+        )
+        precondition(compactFrame.maxY <= safariWindow.minY)
+        precondition(compactFrame.minY >= 228)
+
+        let roomy = StripPlacement.exposeStripMetrics(
+            visibleFrame: CGRect(x: 0, y: 0, width: 1728, height: 1117),
+            visibleWindows: [CGRect(x: 500, y: 420, width: 700, height: 640)],
+            nativeContentTop: nil
+        )
+        precondition(!roomy.compact)
+        precondition(roomy.height == 212)
+
+        let allMinimized = StripPlacement.exposeStripMetrics(
+            visibleFrame: exposeVisible,
+            visibleWindows: [],
+            nativeContentTop: 229
+        )
+        precondition(!allMinimized.compact)
+        precondition(allMinimized.height == 212)
 
         let zeroFrame = StripPlacement.frameForStrip(windowCount: 0, visibleFrame: primary.visibleFrame, savedOffset: nil)
         let negFrame = StripPlacement.frameForStrip(windowCount: -3, visibleFrame: primary.visibleFrame, savedOffset: nil)

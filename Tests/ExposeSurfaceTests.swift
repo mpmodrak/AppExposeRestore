@@ -17,6 +17,19 @@ struct ExposeSurfaceTests {
         let missionControl = [[pidKey: 100, layerKey: 20], [pidKey: 200, layerKey: 19],
                               [pidKey: 200, layerKey: 14]]
         let olderAppExpose = [[pidKey: 100, layerKey: 18], [pidKey: 100, layerKey: 20]]
+        let boundsKey = kCGWindowBounds as String
+        let fullscreen: [String: Any] = ["X": 0, "Y": 0, "Width": 1280, "Height": 800]
+        let emptyBadge: [String: Any] = ["X": 523, "Y": 236, "Width": 233, "Height": 86]
+        let olderAppExposeEmpty = [
+            [pidKey: 100, layerKey: 18, boundsKey: fullscreen],
+            [pidKey: 100, layerKey: 20, boundsKey: fullscreen],
+            [pidKey: 100, layerKey: 20, boundsKey: emptyBadge]
+        ]
+        let olderMissionControl = [
+            [pidKey: 100, layerKey: 18, boundsKey: fullscreen],
+            [pidKey: 100, layerKey: 20, boundsKey: fullscreen],
+            [pidKey: 100, layerKey: 20, boundsKey: fullscreen]
+        ]
         precondition(!ExposeSurface.containsSurface(in: normal, dockPID: dock, windowManagerPID: manager))
         precondition(ExposeSurface.containsSurface(in: macOS27, dockPID: dock, windowManagerPID: manager))
         precondition(ExposeSurface.containsSurface(in: older, dockPID: dock, windowManagerPID: manager))
@@ -26,6 +39,8 @@ struct ExposeSurfaceTests {
         precondition(!ExposeSurface.isApplicationExpose(in: earlyDockSurface, dockPID: dock, windowManagerPID: manager))
         precondition(!ExposeSurface.isApplicationExpose(in: missionControl, dockPID: dock, windowManagerPID: manager))
         precondition(ExposeSurface.isApplicationExpose(in: olderAppExpose, dockPID: dock, windowManagerPID: manager))
+        precondition(ExposeSurface.isApplicationExpose(in: olderAppExposeEmpty, dockPID: dock, windowManagerPID: manager))
+        precondition(!ExposeSurface.isApplicationExpose(in: olderMissionControl, dockPID: dock, windowManagerPID: manager))
         precondition(!ExposeSurface.isApplicationExpose(in: macOS27, dockPID: dock, windowManagerPID: manager))
         precondition(!ExposeSurface.isApplicationExpose(in: appExpose, dockPID: nil, windowManagerPID: manager))
         print("ExposeSurfaceTests passed")

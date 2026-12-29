@@ -45,6 +45,7 @@
 
 "setup.windowTitle" = "App Exposé Restore einrichten";
 "setup.heading" = "Zugriff erlauben, um fortzufahren";
+"setup.headingReady" = "Alles bereit";
 "setup.body" = "App Exposé Restore benötigt Accessibility, um minimierte Fenster zu finden und das angeklickte Fenster wiederherzustellen. Bildschirmaufnahme ist optional und wird nur für Standbild-Vorschauen verwendet. Es wird nichts gespeichert oder gesendet.";
 "setup.allowAccessibility" = "Accessibility erlauben …";
 "setup.allowPreviews" = "Fenstervorschauen erlauben …";

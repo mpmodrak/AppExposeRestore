@@ -24,14 +24,15 @@ final class SettingsWindowController: NSWindowController {
 
     init(preferences: AppPreferences) {
         self.preferences = preferences
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 360),
-                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        let window = EscapeCloseWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 360),
+                                       styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = L10n.text("settings.windowTitle")
-        window.center()
         window.isReleasedWhenClosed = false
         super.init(window: window)
         configure(window)
         syncControls()
+        fitToContent(window)
+        window.center()
     }
 
     required init?(coder: NSCoder) { nil }
@@ -73,7 +74,7 @@ final class SettingsWindowController: NSWindowController {
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 26),
             stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -26),
             stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -24)
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24)
         ])
 
         let heading = NSTextField(labelWithString: L10n.text("settings.heading"))
@@ -117,6 +118,14 @@ final class SettingsWindowController: NSWindowController {
         hint.textColor = .secondaryLabelColor
         hint.preferredMaxLayoutWidth = 448
         stack.addArrangedSubview(hint)
+    }
+
+    private func fitToContent(_ window: NSWindow) {
+        guard let content = window.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        let fitting = content.fittingSize
+        let width = max(500, fitting.width)
+        window.setContentSize(NSSize(width: width, height: max(fitting.height, 260)))
     }
 
     @objc private func automaticChanged(_ sender: NSButton) {
