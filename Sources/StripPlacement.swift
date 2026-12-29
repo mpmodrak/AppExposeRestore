@@ -95,6 +95,63 @@ enum StripPlacement {
         CGPoint(x: origin.x - visibleFrame.minX, y: origin.y - visibleFrame.minY)
     }
 
+    /// Compact restore bars keep a heading drag handle on the left and a close
+    /// button on the right. Size that chrome from the localized heading so long
+    /// app names stay readable, then leave a gap before the close button.
+    static let compactCloseReserve: CGFloat = 52
+    static let compactHeadingMin: CGFloat = 168
+    static let compactHeadingMax: CGFloat = 280
+    static let compactHeadingPadding: CGFloat = 24
+
+    static func compactHeadingWidth(textWidth: CGFloat) -> CGFloat {
+        let measured = textWidth.isFinite ? ceil(textWidth) : 0
+        return min(max(measured + compactHeadingPadding, compactHeadingMin), compactHeadingMax)
+    }
+
+    static func compactChromeWidth(textWidth: CGFloat) -> CGFloat {
+        compactHeadingWidth(textWidth: textWidth) + compactCloseReserve
+    }
+
+    static func fittedCompactHeadingWidth(preferred: CGFloat, stripWidth: CGFloat) -> CGFloat {
+        let available = max(compactHeadingMin, stripWidth - compactCloseReserve - 80)
+        return min(max(preferred, compactHeadingMin), available)
+    }
+
+    /// When more cards exist than fit, keep a slice of the next card visible so
+    /// overflow is obvious and the last card is not clipped flush with the strip edge.
+    static let overflowPeek: CGFloat = 44
+
+    static func overflowViewportWidth(
+        available: CGFloat,
+        pitch: CGFloat,
+        count: Int,
+        peek: CGFloat = overflowPeek
+    ) -> CGFloat {
+        let safeAvailable = available.isFinite ? max(1, available) : 1
+        guard count > 0, pitch.isFinite, pitch > 0 else { return safeAvailable }
+        let content = CGFloat(count) * pitch
+        if content <= safeAvailable + 1 { return safeAvailable }
+        let reservedPeek = min(max(peek, 24), max(24, safeAvailable / 3))
+        let fullCards = max(1, Int(floor((safeAvailable - reservedPeek) / pitch)))
+        let width = CGFloat(fullCards) * pitch + reservedPeek
+        return min(safeAvailable, max(min(pitch, safeAvailable), width))
+    }
+
+    /// Shrink an overflowing strip so the peek sits against the trailing chrome
+    /// instead of leaving an empty gap before the close button.
+    static func fittedOverflowStripWidth(
+        proposedWidth: CGFloat,
+        chromeWidth: CGFloat,
+        pitch: CGFloat,
+        count: Int
+    ) -> CGFloat {
+        let safeProposed = proposedWidth.isFinite ? max(1, proposedWidth) : 1
+        let chrome = chromeWidth.isFinite ? max(0, chromeWidth) : 0
+        let available = max(1, safeProposed - chrome)
+        let viewport = overflowViewportWidth(available: available, pitch: pitch, count: count)
+        return min(safeProposed, chrome + viewport)
+    }
+
     /// Keep the strip above a native minimized-window row when that row is present.
     static func bottomInset(
         clearing nativeRow: CGRect?,

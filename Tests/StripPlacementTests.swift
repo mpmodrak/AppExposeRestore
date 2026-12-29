@@ -88,10 +88,38 @@ struct StripPlacementTests {
             savedOffset: nil,
             cardPitch: compact.cardPitch,
             height: compact.height,
-            bottomInset: compact.bottomInset
+            bottomInset: compact.bottomInset,
+            chromeWidth: 252
         )
         precondition(compactFrame.maxY <= safariWindow.minY)
         precondition(compactFrame.minY >= 228)
+        precondition(compactFrame.width >= 2 * compact.cardPitch + 252)
+
+        let textEditHeading = StripPlacement.compactHeadingWidth(textWidth: 162)
+        precondition(textEditHeading >= 186)
+        let longHeading = StripPlacement.compactHeadingWidth(textWidth: 227)
+        precondition(longHeading == 251)
+        precondition(StripPlacement.compactChromeWidth(textWidth: 227) == 303)
+        precondition(StripPlacement.compactHeadingWidth(textWidth: 400) == StripPlacement.compactHeadingMax)
+        let fitted = StripPlacement.fittedCompactHeadingWidth(preferred: 251, stripWidth: 330)
+        precondition(fitted <= 330 - StripPlacement.compactCloseReserve - 80)
+        precondition(fitted >= StripPlacement.compactHeadingMin)
+
+        let fittingViewport = StripPlacement.overflowViewportWidth(available: 977, pitch: 176, count: 4)
+        precondition(fittingViewport == 977)
+        let overflowViewport = StripPlacement.overflowViewportWidth(available: 977, pitch: 176, count: 7)
+        precondition(overflowViewport < 977)
+        precondition(overflowViewport >= 176)
+        let visibleCards = overflowViewport / 176
+        precondition(visibleCards > CGFloat(Int(visibleCards)))
+        let previewOverflow = StripPlacement.overflowViewportWidth(available: 1184, pitch: 216, count: 8)
+        precondition(previewOverflow < 1184)
+        precondition(previewOverflow.truncatingRemainder(dividingBy: 216) > 1)
+        let fittedOverflow = StripPlacement.fittedOverflowStripWidth(
+            proposedWidth: 1216, chromeWidth: 239, pitch: 176, count: 7
+        )
+        precondition(fittedOverflow < 1216)
+        precondition(fittedOverflow >= 239 + 176)
 
         let roomy = StripPlacement.exposeStripMetrics(
             visibleFrame: CGRect(x: 0, y: 0, width: 1728, height: 1117),

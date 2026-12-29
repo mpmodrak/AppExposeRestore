@@ -48,7 +48,7 @@ The app links to the relevant macOS settings. Its source contains no network req
 
 ## Controls and languages
 
-On first launch, a setup window asks for Accessibility and, optionally, Screen Recording. After granting Screen Recording, quit and reopen the app if macOS asks. The menu and Settings window let you turn automatic display, the menu bar icon, content previews, and Open at Login on or off. With the menu bar icon hidden, the app stays accessible from the Dock. Drag the strip heading to move it; each display remembers its own position. Arrow keys select a card, Return restores it, and Escape closes the strip. The cards use a fixed Clear Liquid Glass appearance; these settings do not change their glass style.
+On first launch, a setup window asks for Accessibility and, optionally, Screen Recording. After granting Screen Recording, quit and reopen the app if macOS asks. The menu and Settings window let you turn automatic display, the menu bar icon, content previews, and Open at Login on or off. With the menu bar icon hidden, the app stays accessible from the Dock. Drag the strip heading to move it; each display remembers its own position. Arrow keys select a window, Return restores it, and Escape closes the strip. If more windows are minimized than fit, scroll the row sideways or keep using the arrow keys. The cards use a fixed Clear Liquid Glass appearance; these settings do not change their glass style.
 
 English and German are included. macOS chooses the language from your preferred app languages.
 

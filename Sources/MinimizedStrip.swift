@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import QuartzCore
 
 private final class StripPanel: NSPanel {
     // The panel must be able to become key so App Exposé delivers clicks to it.
@@ -271,6 +272,10 @@ private final class PreviewImageView: FirstMouseView {
     }
 }
 
+private final class OverflowFadeView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
 private final class StripCardView: FirstMouseView {
     var onHover: ((Bool) -> Void)?
 
@@ -312,6 +317,10 @@ final class MinimizedStrip: NSObject {
     private var compact = false
     private var cardPitch: CGFloat = 216
     private var stripHeight: CGFloat = 212
+    private var compactHeadingWidth: CGFloat = StripPlacement.compactHeadingMin
+    private var chromeWidth: CGFloat {
+        compact ? compactHeadingWidth + StripPlacement.compactCloseReserve : 32
+    }
     private var placementScreenID: String?
     private var pressedCard: Int?
     private var pressedClose = false
@@ -364,17 +373,20 @@ final class MinimizedStrip: NSObject {
         compact = metrics.compact
         cardPitch = metrics.cardPitch
         stripHeight = metrics.height
+        compactHeadingWidth = compactHeadingWidth(for: appName)
         selectedIndex = min(previousSelection, windows.count - 1)
         placementScreenID = StripDragHandle.displayID(for: screen)
-        let frame = StripPlacement.frameForStrip(
+        var frame = StripPlacement.frameForStrip(
             windowCount: windows.count,
             visibleFrame: screen.visibleFrame,
             savedOffset: StripDragHandle.savedOffset(for: screen),
             cardPitch: cardPitch,
             height: stripHeight,
             bottomInset: metrics.bottomInset,
-            chromeWidth: compact ? 64 : 32
+            chromeWidth: chromeWidth
         )
+        frame = fittedOverflowFrame(frame, visibleFrame: screen.visibleFrame,
+                                    savedOffset: StripDragHandle.savedOffset(for: screen))
         let width = frame.width
         let newPanel = StripPanel(contentRect: frame,
                                   styleMask: [.borderless, .nonactivatingPanel],
@@ -441,13 +453,19 @@ final class MinimizedStrip: NSObject {
         self.closeButton = closeButton
         self.dragHandle = dragHandle
 
-        let scroll = NSScrollView(frame: NSRect(x: 16, y: 12, width: width - 32, height: 150))
+        let availableScrollWidth = width - 32
+        let scrollWidth = StripPlacement.overflowViewportWidth(
+            available: availableScrollWidth,
+            pitch: cardPitch,
+            count: windows.count
+        )
+        let scroll = NSScrollView(frame: NSRect(x: 16, y: 12, width: scrollWidth, height: 150))
         scroll.drawsBackground = false
-        scroll.hasHorizontalScroller = CGFloat(windows.count) * cardPitch > width - 32
+        scroll.hasHorizontalScroller = CGFloat(windows.count) * cardPitch > scrollWidth + 1
         scroll.hasVerticalScroller = false
         scroll.autohidesScrollers = true
         scroll.scrollerStyle = .overlay
-        let rowWidth = max(width - 32, CGFloat(windows.count) * cardPitch)
+        let rowWidth = max(scrollWidth, CGFloat(windows.count) * cardPitch)
         let row = NSView(frame: NSRect(x: 0, y: 0, width: rowWidth, height: 146))
         let leftInset = max(0, (rowWidth - CGFloat(windows.count) * cardPitch) / 2)
         previewLeftInset = leftInset
@@ -489,12 +507,28 @@ final class MinimizedStrip: NSObject {
         }
         scroll.documentView = row
         background.addSubview(scroll)
+        if CGFloat(windows.count) * cardPitch > scrollWidth + 1 {
+            background.addSubview(overflowFade(frame: NSRect(
+                x: scroll.frame.maxX - 28,
+                y: scroll.frame.minY,
+                width: 28,
+                height: scroll.frame.height
+            )))
+        }
         return scroll
     }
 
     private func installCompactContent(on background: NSView, width: CGFloat, windows: [MinimizedWindow]) -> NSScrollView {
-        let dragHandle = StripDragHandle(frame: NSRect(x: 0, y: 0, width: width - 40, height: stripHeight))
+        let headingWidth = StripPlacement.fittedCompactHeadingWidth(preferred: compactHeadingWidth, stripWidth: width)
+        let dragHandle = StripDragHandle(frame: NSRect(x: 0, y: 0, width: headingWidth, height: stripHeight))
         dragHandle.toolTip = L10n.text("strip.drag")
+        let heading = NSTextField(labelWithString: L10n.format("strip.heading", appName))
+        heading.font = .systemFont(ofSize: 11, weight: .semibold)
+        heading.textColor = .labelColor
+        heading.lineBreakMode = .byTruncatingTail
+        heading.frame = NSRect(x: 12, y: (stripHeight - 16) / 2, width: max(40, headingWidth - 18), height: 16)
+        heading.toolTip = L10n.text("strip.drag")
+        dragHandle.addSubview(heading)
         background.addSubview(dragHandle)
         self.dragHandle = dragHandle
 
@@ -502,10 +536,16 @@ final class MinimizedStrip: NSObject {
         background.addSubview(closeButton)
         self.closeButton = closeButton
 
-        let scrollWidth = width - 52
-        let scroll = NSScrollView(frame: NSRect(x: 10, y: 6, width: scrollWidth, height: stripHeight - 12))
+        let scrollX = headingWidth
+        let availableScrollWidth = max(80, width - headingWidth - StripPlacement.compactCloseReserve)
+        let scrollWidth = StripPlacement.overflowViewportWidth(
+            available: availableScrollWidth,
+            pitch: cardPitch,
+            count: windows.count
+        )
+        let scroll = NSScrollView(frame: NSRect(x: scrollX, y: 6, width: scrollWidth, height: stripHeight - 12))
         scroll.drawsBackground = false
-        scroll.hasHorizontalScroller = CGFloat(windows.count) * cardPitch > scrollWidth
+        scroll.hasHorizontalScroller = CGFloat(windows.count) * cardPitch > scrollWidth + 1
         scroll.hasVerticalScroller = false
         scroll.autohidesScrollers = true
         scroll.scrollerStyle = .overlay
@@ -545,7 +585,29 @@ final class MinimizedStrip: NSObject {
         }
         scroll.documentView = row
         background.addSubview(scroll)
+        if CGFloat(windows.count) * cardPitch > scrollWidth + 1 {
+            background.addSubview(overflowFade(frame: NSRect(
+                x: scroll.frame.maxX - 22,
+                y: scroll.frame.minY,
+                width: 22,
+                height: scroll.frame.height
+            )))
+        }
         return scroll
+    }
+
+    private func overflowFade(frame: NSRect) -> NSView {
+        let fade = OverflowFadeView(frame: frame)
+        fade.wantsLayer = true
+        let gradient = CAGradientLayer()
+        gradient.frame = fade.bounds
+        gradient.startPoint = CGPoint(x: 0, y: 0.5)
+        gradient.endPoint = CGPoint(x: 1, y: 0.5)
+        let fill = NSColor.windowBackgroundColor.withAlphaComponent(0.0)
+        let edge = NSColor.windowBackgroundColor.withAlphaComponent(0.72)
+        gradient.colors = [fill.cgColor, edge.cgColor]
+        fade.layer?.addSublayer(gradient)
+        return fade
     }
 
     private func makeCloseButton(frame: NSRect) -> NSButton {
@@ -637,7 +699,15 @@ final class MinimizedStrip: NSObject {
         compact = false
         cardPitch = 216
         stripHeight = 212
+        compactHeadingWidth = StripPlacement.compactHeadingMin
         placementScreenID = nil
+    }
+
+    private func compactHeadingWidth(for appName: String) -> CGFloat {
+        let heading = L10n.format("strip.heading", appName) as NSString
+        let font = NSFont.systemFont(ofSize: 11, weight: .semibold)
+        let textWidth = heading.size(withAttributes: [.font: font]).width
+        return StripPlacement.compactHeadingWidth(textWidth: textWidth)
     }
 
     private func currentMetrics(for screen: NSScreen, aboveNativeRow: Bool) -> StripPlacement.ExposeStripMetrics {
@@ -702,20 +772,43 @@ final class MinimizedStrip: NSObject {
                  showsPreviews: showsPreviews, aboveNativeRow: true)
             return
         }
-        let frame = StripPlacement.frameForStrip(
+        var frame = StripPlacement.frameForStrip(
             windowCount: windows.count,
             visibleFrame: screen.visibleFrame,
             savedOffset: nil,
             cardPitch: cardPitch,
             height: panel.frame.height,
             bottomInset: metrics.bottomInset,
-            chromeWidth: compact ? 64 : 32
+            chromeWidth: chromeWidth
         )
-        if abs(frame.minY - panel.frame.minY) > 1 || abs(frame.minX - panel.frame.minX) > 1
-            || abs(frame.width - panel.frame.width) > 1 {
+        frame = fittedOverflowFrame(frame, visibleFrame: screen.visibleFrame, savedOffset: nil)
+        if abs(frame.width - panel.frame.width) > 1 {
+            show(windows, appName: appName, raiseOnRestore: raiseOnRestore,
+                 showsPreviews: showsPreviews, aboveNativeRow: true)
+            return
+        }
+        if abs(frame.minY - panel.frame.minY) > 1 || abs(frame.minX - panel.frame.minX) > 1 {
             panel.setFrame(frame, display: true)
             panel.invalidateShadow()
         }
+    }
+
+    private func fittedOverflowFrame(_ frame: CGRect, visibleFrame: CGRect, savedOffset: CGPoint?) -> CGRect {
+        let fittedWidth = StripPlacement.fittedOverflowStripWidth(
+            proposedWidth: frame.width,
+            chromeWidth: chromeWidth,
+            pitch: cardPitch,
+            count: windows.count
+        )
+        guard fittedWidth + 1 < frame.width else { return frame }
+        var fitted = frame
+        fitted.size.width = fittedWidth
+        if savedOffset == nil {
+            fitted.origin.x = frame.midX - fittedWidth / 2
+        }
+        let maxOriginX = max(visibleFrame.minX, visibleFrame.maxX - fittedWidth)
+        fitted.origin.x = min(max(fitted.origin.x, visibleFrame.minX), maxOriginX)
+        return fitted
     }
 
     private func placementScreen() -> NSScreen? {
@@ -783,7 +876,10 @@ final class MinimizedStrip: NSObject {
     fileprivate func handleMouseDown(at screenPoint: NSPoint) {
         pressedCard = nil
         pressedClose = false
-        guard let hit = hitView(at: screenPoint) else { return }
+        guard let hit = hitView(at: screenPoint) else {
+            beginDrag()
+            return
+        }
         if ancestor(StripButton.self, from: hit) === closeButton {
             pressedClose = true
             return
@@ -795,7 +891,9 @@ final class MinimizedStrip: NSObject {
         }
         if ancestor(StripDragHandle.self, from: hit) != nil || hit === dragHandle {
             beginDrag()
+            return
         }
+        beginDrag()
     }
 
     fileprivate func handleMouseDragged(at screenPoint: NSPoint) {

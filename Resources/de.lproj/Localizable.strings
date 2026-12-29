@@ -41,7 +41,7 @@
 "settings.previewsReady" = "Bildschirmaufnahme ist erlaubt. Karten können Fenstervorschauen zeigen.";
 "settings.previewsNeeded" = "Bildschirmaufnahme ist optional. Ohne sie zeigen die Karten das App-Symbol.";
 "settings.previewsOff" = "Fenstervorschauen sind ausgeschaltet.";
-"settings.hint" = "Öffne App Exposé mit Control–Pfeil nach unten oder der Trackpad-Geste und klicke dann auf eine Karte. Ziehe die Überschrift, um die Leiste zu verschieben. Pfeiltasten wählen eine Karte, Return stellt sie wieder her, Escape schließt die Leiste.";
+"settings.hint" = "Öffne App Exposé mit Control–Pfeil nach unten oder der Trackpad-Geste und klicke dann auf eine Karte oder einen Chip. Ziehe die Überschrift, um die Leiste zu verschieben. Pfeiltasten wählen ein Fenster, Return stellt es wieder her, Escape schließt die Leiste.";
 
 "setup.windowTitle" = "App Exposé Restore einrichten";
 "setup.heading" = "Zugriff erlauben, um fortzufahren";
