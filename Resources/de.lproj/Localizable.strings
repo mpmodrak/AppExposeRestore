@@ -1,5 +1,6 @@
 "menu.showMinimized" = "Minimierte Fenster zeigen";
 "menu.automatic" = "Automatisch in App Exposé anzeigen";
+"menu.setup" = "Einrichten …";
 "menu.settings" = "Einstellungen …";
 "menu.quit" = "App Exposé Restore beenden";
 
@@ -14,6 +15,7 @@
 
 "diagnostic.notChecked" = "Fensterabfrage: noch nicht geprüft";
 "diagnostic.noActiveApp" = "Fensterabfrage: keine aktive App";
+"diagnostic.needsAccessibility" = "Fensterabfrage: Accessibility erforderlich";
 "diagnostic.axError" = "Fensterabfrage: AX-Fehler %d";
 "diagnostic.oneWindow" = "%@: %d minimiertes Fenster";
 "diagnostic.manyWindows" = "%@: %d minimierte Fenster";
@@ -22,9 +24,34 @@
 "generic.window" = "Fenster %d";
 "strip.heading" = "Minimierte Fenster · %@";
 "strip.restore" = "Fenster wiederherstellen: %@";
+"strip.close" = "Schließen";
+"strip.drag" = "Zum Verschieben ziehen";
 
 "settings.windowTitle" = "App Exposé Restore – Einstellungen";
 "settings.heading" = "Einstellungen";
 "settings.automatic" = "In App Exposé automatisch anzeigen";
 "settings.menuBar" = "Symbol in der Menüleiste anzeigen";
 "settings.previews" = "Fensterinhalte als Vorschau anzeigen";
+"settings.launchAtLogin" = "Beim Anmelden öffnen";
+"settings.openAccessibility" = "Accessibility-Einstellungen …";
+"settings.openScreenRecording" = "Bildschirmaufnahme-Einstellungen …";
+"settings.resetPosition" = "Leistenposition zurücksetzen";
+"settings.accessibilityReady" = "Accessibility ist erlaubt. Minimierte Fenster können wiederhergestellt werden.";
+"settings.accessibilityNeeded" = "Accessibility wird benötigt, um minimierte Fenster zu finden und wiederherzustellen.";
+"settings.previewsReady" = "Bildschirmaufnahme ist erlaubt. Karten können Fenstervorschauen zeigen.";
+"settings.previewsNeeded" = "Bildschirmaufnahme ist optional. Ohne sie zeigen die Karten das App-Symbol.";
+"settings.previewsOff" = "Fenstervorschauen sind ausgeschaltet.";
+"settings.hint" = "Öffne App Exposé mit Control–Pfeil nach unten oder der Trackpad-Geste und klicke dann auf eine Karte oder einen Chip. Ziehe die Überschrift, um die Leiste zu verschieben. Pfeiltasten wählen ein Fenster, Return stellt es wieder her, Escape schließt die Leiste.";
+
+"setup.windowTitle" = "App Exposé Restore einrichten";
+"setup.heading" = "Zugriff erlauben, um fortzufahren";
+"setup.headingReady" = "Alles bereit";
+"setup.body" = "App Exposé Restore benötigt Accessibility, um minimierte Fenster zu finden und das angeklickte Fenster wiederherzustellen. Bildschirmaufnahme ist optional und wird nur für Standbild-Vorschauen verwendet. Es wird nichts gespeichert oder gesendet.";
+"setup.allowAccessibility" = "Accessibility erlauben …";
+"setup.allowPreviews" = "Fenstervorschauen erlauben …";
+"setup.continue" = "Weiter";
+"setup.accessibilityReady" = "Accessibility ist erlaubt.";
+"setup.accessibilityNeeded" = "Accessibility ist erforderlich.";
+"setup.previewsReady" = "Fenstervorschauen sind erlaubt.";
+"setup.previewsNeeded" = "Fenstervorschauen sind optional.";
+"setup.previewsOff" = "Fenstervorschauen sind in den Einstellungen ausgeschaltet.";

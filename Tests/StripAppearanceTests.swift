@@ -29,7 +29,7 @@ struct StripAppearanceTests {
             view.subviews.flatMap { [$0] + descendants(of: $0) }
         }
         let controls = descendants(of: content)
-        precondition(controls.compactMap { $0 as? NSButton }.count == 3)
+        precondition(controls.compactMap { $0 as? NSButton }.count == 7)
         precondition(!controls.contains { $0 is NSPopUpButton })
         print("StripAppearanceTests passed")
     }
