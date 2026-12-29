@@ -16,6 +16,7 @@ struct WindowLookup {
 enum AccessibilityWindows {
     static func minimizedWindows(of application: NSRunningApplication) -> WindowLookup {
         let appElement = AXUIElementCreateApplication(application.processIdentifier)
+        AXUIElementSetMessagingTimeout(appElement, 0.35)
         var rawWindows: CFTypeRef?
         let windowsResult = AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &rawWindows)
         var rawChildren: CFTypeRef?
@@ -72,6 +73,7 @@ enum AccessibilityWindows {
     @discardableResult
     static func restore(_ window: MinimizedWindow, raise: Bool) -> Bool {
         RestoreTrace.mark("unminimize started")
+        AXUIElementSetMessagingTimeout(window.element, 0.6)
         let unminimize = AXUIElementSetAttributeValue(window.element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
         RestoreTrace.mark("unminimize returned \(unminimize.rawValue)")
         guard unminimize == .success else {

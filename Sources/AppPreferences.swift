@@ -1,10 +1,13 @@
 import Foundation
 
 final class AppPreferences {
-    private enum Key {
+    enum Key {
         static let automatic = "automaticDisplay"
         static let menuBarIcon = "showMenuBarIcon"
         static let previews = "showWindowPreviews"
+        static let setupComplete = "didCompleteSetup"
+        static let stripOffsets = "minimizedStripOffsetsByDisplay"
+        static let stripLegacyOrigin = "minimizedStripOrigin"
     }
 
     private let defaults: UserDefaults
@@ -14,7 +17,8 @@ final class AppPreferences {
         defaults.register(defaults: [
             Key.automatic: true,
             Key.menuBarIcon: true,
-            Key.previews: true
+            Key.previews: true,
+            Key.setupComplete: false
         ])
     }
 
@@ -31,5 +35,15 @@ final class AppPreferences {
     var showPreviews: Bool {
         get { defaults.bool(forKey: Key.previews) }
         set { defaults.set(newValue, forKey: Key.previews) }
+    }
+
+    var didCompleteSetup: Bool {
+        get { defaults.bool(forKey: Key.setupComplete) }
+        set { defaults.set(newValue, forKey: Key.setupComplete) }
+    }
+
+    func resetStripPosition() {
+        defaults.removeObject(forKey: Key.stripOffsets)
+        defaults.removeObject(forKey: Key.stripLegacyOrigin)
     }
 }

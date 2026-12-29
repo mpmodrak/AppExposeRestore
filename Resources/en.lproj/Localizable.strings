@@ -1,5 +1,6 @@
 "menu.showMinimized" = "Show Minimized Windows";
 "menu.automatic" = "Show Automatically in App Exposé";
+"menu.setup" = "Set Up…";
 "menu.settings" = "Settings…";
 "menu.quit" = "Quit App Exposé Restore";
 
@@ -14,6 +15,7 @@
 
 "diagnostic.notChecked" = "Window Query: Not Checked Yet";
 "diagnostic.noActiveApp" = "Window Query: No Active App";
+"diagnostic.needsAccessibility" = "Window Query: Accessibility Needed";
 "diagnostic.axError" = "Window Query: AX Error %d";
 "diagnostic.oneWindow" = "%@: %d Minimized Window";
 "diagnostic.manyWindows" = "%@: %d Minimized Windows";
@@ -22,9 +24,33 @@
 "generic.window" = "Window %d";
 "strip.heading" = "Minimized Windows · %@";
 "strip.restore" = "Restore Window: %@";
+"strip.close" = "Close";
+"strip.drag" = "Drag to move";
 
 "settings.windowTitle" = "App Exposé Restore – Settings";
 "settings.heading" = "Settings";
 "settings.automatic" = "Show Automatically in App Exposé";
 "settings.menuBar" = "Show Icon in Menu Bar";
 "settings.previews" = "Show Window Content Previews";
+"settings.launchAtLogin" = "Open at Login";
+"settings.openAccessibility" = "Accessibility Settings…";
+"settings.openScreenRecording" = "Screen Recording Settings…";
+"settings.resetPosition" = "Reset Strip Position";
+"settings.accessibilityReady" = "Accessibility is allowed. Minimized windows can be restored.";
+"settings.accessibilityNeeded" = "Accessibility is required to find and restore minimized windows.";
+"settings.previewsReady" = "Screen Recording is allowed. Cards can show window previews.";
+"settings.previewsNeeded" = "Screen Recording is optional. Without it, cards show the app icon.";
+"settings.previewsOff" = "Window previews are turned off.";
+"settings.hint" = "Open App Exposé with Control–Down Arrow or your trackpad gesture, then click a card. Drag the heading to move the strip. Arrow keys select a card, Return restores it, and Escape closes the strip.";
+
+"setup.windowTitle" = "Set Up App Exposé Restore";
+"setup.heading" = "Allow access to continue";
+"setup.body" = "App Exposé Restore needs Accessibility to find minimized windows and restore the one you click. Screen Recording is optional and only used for still previews. Nothing is saved or sent anywhere.";
+"setup.allowAccessibility" = "Allow Accessibility…";
+"setup.allowPreviews" = "Allow Window Previews…";
+"setup.continue" = "Continue";
+"setup.accessibilityReady" = "Accessibility is allowed.";
+"setup.accessibilityNeeded" = "Accessibility is required.";
+"setup.previewsReady" = "Window previews are allowed.";
+"setup.previewsNeeded" = "Window previews are optional.";
+"setup.previewsOff" = "Window previews are turned off in Settings.";

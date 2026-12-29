@@ -21,7 +21,7 @@ With several minimized demo windows, the row expands and scrolls horizontally:
 Supported on macOS 27. Building requires a full installation of Xcode 27 or later. There are no external packages, services, or build accounts.
 
 ```sh
-git clone https://github.com/moritzlg/AppExposeRestore.git
+git clone https://github.com/mpmodrak/AppExposeRestore.git
 cd AppExposeRestore
 ./test.sh
 ./build.sh
@@ -48,7 +48,7 @@ The app links to the relevant macOS settings. Its source contains no network req
 
 ## Controls and languages
 
-The menu and Settings window let you turn automatic display, the menu bar icon, and content previews on or off. With the menu bar icon hidden, the app stays accessible from the Dock. The cards use a fixed Clear Liquid Glass appearance; these settings do not change their glass style.
+On first launch, a setup window asks for Accessibility and, optionally, Screen Recording. The menu and Settings window let you turn automatic display, the menu bar icon, content previews, and Open at Login on or off. With the menu bar icon hidden, the app stays accessible from the Dock. Drag the strip heading to move it; each display remembers its own position. Arrow keys select a card, Return restores it, and Escape closes the strip. The cards use a fixed Clear Liquid Glass appearance; these settings do not change their glass style.
 
 English and German are included. macOS chooses the language from your preferred app languages.
 
@@ -60,7 +60,7 @@ If you use Thaw and the menu bar icon disappears, open Thaw Settings → Menu Ba
 - Previews are still images, not live streams. If a preview cannot be matched safely to its window, the card keeps the app icon.
 - Some apps expose minimized windows through Accessibility children instead of their ordinary window list. Both are checked, but a window hidden from both cannot be shown.
 
-`./test.sh` checks Exposé detection, window enumeration and preview matching, preferences, rendering, and localization. For a manual check, open two windows in one app, minimize one, open App Exposé, and click the added card. Mission Control should not show the added row.
+`./test.sh` checks Exposé detection, window enumeration and preview matching, preferences, strip placement, rendering, and localization. For a manual check, open two windows in one app, minimize one, open App Exposé, and click the added card. Mission Control should not show the added row. If every window of the front app is minimized, the strip still uses that app.
 
 The app icon is generated from `Tools/GenerateAppIcon.swift`. To regenerate `Resources/AppIcon.icns`, compile the generator with Xcode's Swift compiler, run it with a temporary `.iconset` directory, then convert that directory with `iconutil -c icns`.
 

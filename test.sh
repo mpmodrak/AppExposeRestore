@@ -51,11 +51,19 @@ CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
 SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \
 xcrun swiftc -module-cache-path "$test_dir/modulecache" \
   "$root_dir/Sources/AppPreferences.swift" "$root_dir/Sources/Localization.swift" \
-  "$root_dir/Sources/StripAppearance.swift" \
+  "$root_dir/Sources/StripAppearance.swift" "$root_dir/Sources/Permissions.swift" \
+  "$root_dir/Sources/LaunchAtLogin.swift" "$root_dir/Sources/RestoreTrace.swift" \
   "$root_dir/Sources/SettingsWindowController.swift" \
   "$root_dir/Tests/StripAppearanceTests.swift" \
   -o "$test_dir/strip-appearance-tests"
 "$test_dir/strip-appearance-tests"
+DEVELOPER_DIR="$developer_dir" \
+CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
+SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \
+xcrun swiftc -parse-as-library -module-cache-path "$test_dir/modulecache" \
+  "$root_dir/Sources/StripPlacement.swift" "$root_dir/Tests/StripPlacementTests.swift" \
+  -o "$test_dir/strip-placement-tests"
+"$test_dir/strip-placement-tests"
 DEVELOPER_DIR="$developer_dir" \
 CLANG_MODULE_CACHE_PATH="$test_dir/modulecache" \
 SWIFT_MODULE_CACHE_PATH="$test_dir/modulecache" \

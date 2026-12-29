@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let strip = MinimizedStrip()
     private let preferences = AppPreferences()
     private var settingsWindow: SettingsWindowController?
+    private var setupWindow: SetupWindowController?
     private var statusItem: NSStatusItem?
     private var menu: NSMenu!
     private var showItem: NSMenuItem!
@@ -15,8 +16,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var diagnosticItem: NSMenuItem!
     private var automaticItem: NSMenuItem!
     private var lastApplication: NSRunningApplication?
+    private var sessionApplication: NSRunningApplication?
     private var wasExposing = false
-    private var attemptedThisSession = false
+    private var sessionDismissed = false
     private var manualDisplay = false
     private var lastLookupAllowed: Bool?
     private var previewGrantPendingRestart = false
@@ -25,13 +27,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var pendingRaise: MinimizedWindow?
     private var nextRaiseTime: TimeInterval = 0
     private var pendingRaiseDeadline: TimeInterval = 0
+    private var lastShownTitles: [String] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         strip.onRestore = { [weak self] succeeded in
             self?.manualDisplay = false
+            self?.sessionDismissed = true
+            self?.lastShownTitles = []
             if !succeeded { NSSound.beep() }
         }
-        strip.onClose = { [weak self] in self?.manualDisplay = false }
+        strip.onClose = { [weak self] in
+            self?.manualDisplay = false
+            self?.sessionDismissed = true
+            self?.lastShownTitles = []
+        }
         strip.onBeforeAutomaticRestore = { [weak self] in
             if self?.detector.isVisible() == true { ExposeDismissal.request() }
         }
@@ -49,7 +58,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         configureMenu()
         applyPresentation()
         schedulePolling(every: 0.25)
+        presentSetupIfNeeded()
         tick()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        setupWindow?.refresh()
+        settingsWindow?.syncControls()
+        updatePermissionItem()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -80,6 +96,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         diagnosticItem.isEnabled = false
         menu.addItem(diagnosticItem)
         menu.addItem(.separator())
+        let setupItem = NSMenuItem(title: L10n.text("menu.setup"), action: #selector(showSetup), keyEquivalent: "")
+        setupItem.target = self
+        menu.addItem(setupItem)
         let settingsItem = NSMenuItem(title: L10n.text("menu.settings"), action: #selector(showSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
@@ -119,6 +138,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         automaticItem.state = preferences.automaticDisplay ? .on : .off
         if !preferences.automaticDisplay, !manualDisplay { strip.hide() }
         applyPresentation()
+        setupWindow?.refresh()
+        settingsWindow?.syncControls()
     }
 
     private func eligible(_ app: NSRunningApplication?) -> NSRunningApplication? {
@@ -133,6 +154,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lastApplication = app
             if manualDisplay { strip.hide(); manualDisplay = false }
         }
+        setupWindow?.refresh()
+        settingsWindow?.syncControls()
     }
 
     @objc private func tick() {
@@ -144,12 +167,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if exposing != wasExposing {
             wasExposing = exposing
-            attemptedThisSession = false
-            if !exposing, !manualDisplay { strip.hide() }
+            sessionDismissed = false
+            lastShownTitles = []
+            if exposing {
+                sessionApplication = ExposeTarget.application(fallback: lastApplication)
+            } else {
+                sessionApplication = nil
+                if !manualDisplay { strip.hide() }
+            }
         }
-        if exposing, preferences.automaticDisplay, !attemptedThisSession {
-            attemptedThisSession = true
-            _ = showForLastApplication()
+        if exposing, preferences.automaticDisplay, !sessionDismissed {
+            _ = showForSessionApplication()
+        }
+        if setupWindow?.window?.isVisible == true {
+            setupWindow?.refresh()
+        }
+        if settingsWindow?.window?.isVisible == true {
+            settingsWindow?.syncControls()
         }
         if !surface.overview { completePendingRaise() }
         if pendingRaise != nil, ProcessInfo.processInfo.systemUptime > pendingRaiseDeadline {
@@ -183,8 +217,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @discardableResult
-    private func showForLastApplication() -> Bool {
-        guard let app = lastApplication, !app.isTerminated else {
+    private func showForSessionApplication() -> Bool {
+        if sessionApplication == nil || sessionApplication?.isTerminated == true {
+            sessionApplication = ExposeTarget.application(fallback: lastApplication)
+        }
+        return show(for: sessionApplication, raiseOnRestore: !wasExposing)
+    }
+
+    @discardableResult
+    private func show(for app: NSRunningApplication?, raiseOnRestore: Bool) -> Bool {
+        guard Permissions.accessibilityTrusted else {
+            diagnosticItem.title = L10n.text("diagnostic.needsAccessibility")
+            lastLookupAllowed = false
+            updatePermissionItem()
+            if setupWindow?.window?.isVisible != true {
+                presentSetupIfNeeded(force: true)
+            }
+            return false
+        }
+        guard let app, !app.isTerminated else {
             diagnosticItem.title = L10n.text("diagnostic.noActiveApp")
             return false
         }
@@ -199,17 +250,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lookup.windows.count == 1 ? "diagnostic.oneWindow" : "diagnostic.manyWindows",
             app.localizedName ?? L10n.text("generic.app"), lookup.windows.count
         )
-        guard !lookup.windows.isEmpty else { return false }
-        strip.show(lookup.windows, appName: app.localizedName ?? L10n.text("generic.app"), raiseOnRestore: !wasExposing,
-                   showsPreviews: preferences.showPreviews)
+        guard !lookup.windows.isEmpty else {
+            if strip.isVisible { strip.hide() }
+            lastShownTitles = []
+            return false
+        }
+        lastShownTitles = lookup.windows.map(\.title)
+        strip.show(lookup.windows, appName: app.localizedName ?? L10n.text("generic.app"),
+                   raiseOnRestore: raiseOnRestore, showsPreviews: preferences.showPreviews)
         return true
     }
 
     private func updatePermissionItem() {
-        permissionItem?.title = (AXIsProcessTrusted() && (lastLookupAllowed ?? true))
+        permissionItem?.title = (Permissions.accessibilityTrusted && (lastLookupAllowed ?? true))
             ? L10n.text("permission.accessibility.allowed")
             : L10n.text("permission.accessibility.allow")
         let previewAuthorized = WindowPreviewCapture.isAuthorized
+        if previewAuthorized { previewGrantPendingRestart = false }
         if !preferences.showPreviews {
             previewPermissionItem?.title = L10n.text("permission.preview.disabled")
         } else if previewAuthorized {
@@ -220,11 +277,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             previewPermissionItem?.title = L10n.text("permission.preview.allow")
         }
         previewPermissionItem?.isEnabled = preferences.showPreviews && !previewAuthorized && !previewGrantPendingRestart
-        showItem?.isEnabled = lastApplication != nil
+        showItem?.isEnabled = lastApplication != nil || sessionApplication != nil
     }
 
     @objc private func showManually() {
-        manualDisplay = showForLastApplication()
+        let app = ExposeTarget.application(fallback: lastApplication)
+        manualDisplay = show(for: app, raiseOnRestore: true)
+        sessionDismissed = false
     }
 
     @objc private func toggleAutomatic() {
@@ -233,9 +292,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow?.syncControls()
         if !preferences.automaticDisplay, !manualDisplay { strip.hide() }
         if preferences.automaticDisplay, wasExposing {
-            attemptedThisSession = true
-            _ = showForLastApplication()
+            sessionDismissed = false
+            _ = showForSessionApplication()
         }
+    }
+
+    private func presentSetupIfNeeded(force: Bool = false) {
+        let needsSetup = force || !preferences.didCompleteSetup || !Permissions.accessibilityTrusted
+        guard needsSetup else { return }
+        showSetup()
+    }
+
+    @objc private func showSetup() {
+        strip.hide()
+        manualDisplay = false
+        if setupWindow == nil {
+            let controller = SetupWindowController()
+            controller.onFinished = { [weak self] in
+                self?.preferences.didCompleteSetup = true
+                self?.updatePermissionItem()
+            }
+            setupWindow = controller
+        }
+        setupWindow?.present()
     }
 
     @objc private func showSettings() {
@@ -244,13 +323,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if settingsWindow == nil {
             let controller = SettingsWindowController(preferences: preferences)
             controller.onChange = { [weak self] in self?.preferencesChanged() }
+            controller.onResetPosition = { [weak self] in
+                self?.strip.hide()
+            }
             settingsWindow = controller
         }
         settingsWindow?.present()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showSettings()
+        if !Permissions.accessibilityTrusted || !preferences.didCompleteSetup {
+            showSetup()
+        } else {
+            showSettings()
+        }
         return false
     }
 
@@ -266,14 +352,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func openAccessibilitySettings() {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else { return }
-        NSWorkspace.shared.open(url)
+        _ = Permissions.promptForAccessibility()
+        Permissions.openAccessibilitySettings()
+        presentSetupIfNeeded(force: !Permissions.accessibilityTrusted)
     }
 
     @objc private func requestPreviewPermission() {
-        let granted = CGRequestScreenCaptureAccess()
+        let granted = Permissions.requestScreenRecording()
         previewGrantPendingRestart = granted && !WindowPreviewCapture.isAuthorized
+        if !granted { Permissions.openScreenRecordingSettings() }
         updatePermissionItem()
+        setupWindow?.refresh()
+        settingsWindow?.syncControls()
     }
 
     @objc private func quit() { NSApp.terminate(nil) }
